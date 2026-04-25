@@ -1,0 +1,186 @@
+{
+  "dataset_info": {
+    "title": "Medicinal Plant Farm — Maximum Independent Set Problem",
+    "version": "1.1",
+    "problem_type": "Maximum Independent Set (MIS)",
+    "quantum_algorithm": ["QAOA", "VQE"],
+    "num_plots": 4,
+    "num_qubits": 4,
+    "num_conflicts": 3,
+    "penalty_P": 3,
+    "brute_force_combinations": 16,
+    "goal": "Find the largest set of plots where no two incompatible plants are neighbors, ensuring pharmaceutical purity of all harvested compounds",
+    "real_world_context": "A pharmaceutical company grows medicinal herbs across isolated farm plots to extract active compounds. Certain plants are allelopathic or share pest vectors — planting them adjacent ruins extract purity and fails pharmacopeial quality tests."
+  },
+
+  "nodes": [
+    {
+      "plot_id": 0,
+      "plot_name": "P1",
+      "plant_name": "Wormwood",
+      "scientific_name": "Artemisia absinthium",
+      "active_compound": "Artemisinin",
+      "compound_class": "Sesquiterpene lactone",
+      "pharmaceutical_use": "First-line antimalarial treatment (WHO Essential Medicine)",
+      "binary_variable": "x0",
+      "qubit_index": 0
+    },
+    {
+      "plot_id": 1,
+      "plot_name": "P2",
+      "plant_name": "Fennel",
+      "scientific_name": "Foeniculum vulgare",
+      "active_compound": "Anethole",
+      "compound_class": "Phenylpropanoid",
+      "pharmaceutical_use": "Antispasmodic and carminative digestive medication",
+      "binary_variable": "x1",
+      "qubit_index": 1
+    },
+    {
+      "plot_id": 2,
+      "plot_name": "P3",
+      "plant_name": "Peppermint",
+      "scientific_name": "Mentha piperita",
+      "active_compound": "Menthol",
+      "compound_class": "Cyclic monoterpene alcohol",
+      "pharmaceutical_use": "Topical analgesic and IBS antispasmodic treatment",
+      "binary_variable": "x2",
+      "qubit_index": 2
+    },
+    {
+      "plot_id": 3,
+      "plot_name": "P4",
+      "plant_name": "Thyme",
+      "scientific_name": "Thymus vulgaris",
+      "active_compound": "Thymol",
+      "compound_class": "Monoterpene phenol",
+      "pharmaceutical_use": "Broad-spectrum antimicrobial and respiratory antiseptic",
+      "binary_variable": "x3",
+      "qubit_index": 3
+    }
+  ],
+
+  "edges": [
+    {
+      "edge_id": "E1",
+      "plot_i": 0,
+      "plot_j": 1,
+      "plant_i": "Wormwood",
+      "plant_j": "Fennel",
+      "conflict_type": "Allelopathy",
+      "mechanism": "Fennel releases anethole and furanocoumarins into the soil through root exudates. These compounds suppress Wormwood root development and interfere with the mevalonate biosynthesis pathway, directly reducing artemisinin production.",
+      "pharmaceutical_impact": "Up to 40% reduction in artemisinin yield per harvest batch, causing the extract to fall below the 0.3% w/w concentration required by WHO monograph standards.",
+      "penalty_weight": 3,
+      "qubo_entry": "Q[0][1] = 3"
+    },
+    {
+      "edge_id": "E2",
+      "plot_i": 0,
+      "plot_j": 2,
+      "plant_i": "Wormwood",
+      "plant_j": "Peppermint",
+      "conflict_type": "Shared Pest Vector",
+      "mechanism": "Both Wormwood and Peppermint attract dense colonies of Aphis gossypii (cotton aphid). Aphids migrate freely between adjacent plots, feeding on both plants and depositing honeydew and salivary proteins onto leaves.",
+      "pharmaceutical_impact": "Aphid-derived protein contaminants co-extract with artemisinin during solvent extraction, causing HPLC purity assays to fail the 98% purity threshold required for pharmaceutical-grade production.",
+      "penalty_weight": 3,
+      "qubo_entry": "Q[0][2] = 3"
+    },
+    {
+      "edge_id": "E3",
+      "plot_i": 2,
+      "plot_j": 3,
+      "plant_i": "Peppermint",
+      "plant_j": "Thyme",
+      "conflict_type": "Cross-Aromatic Contamination",
+      "mechanism": "Menthol volatiles emitted by Peppermint during flowering are absorbed through the stomata of adjacent Thyme plants. This disrupts thymol biosynthesis by competing within the same monoterpene synthesis pathway in Thyme.",
+      "pharmaceutical_impact": "GC-MS chromatograms of Thyme extract show menthol peaks contaminating the thymol profile, causing the batch to fail the Ph. Eur. 9.0 identity test for Thyme essential oil.",
+      "penalty_weight": 3,
+      "qubo_entry": "Q[2][3] = 3"
+    }
+  ],
+
+  "adjacency_matrix": {
+    "description": "4x4 symmetric binary matrix. Entry [i][j] = 1 means plots i and j are incompatible and cannot both be selected.",
+    "labels": ["P1_Wormwood", "P2_Fennel", "P3_Peppermint", "P4_Thyme"],
+    "matrix": [
+      [0, 1, 1, 0],
+      [1, 0, 0, 0],
+      [1, 0, 0, 1],
+      [0, 0, 1, 0]
+    ]
+  },
+
+  "graph_structure": {
+    "description": "Visual representation of the conflict graph — a simple chain",
+    "chain": "P2(Fennel) --- P1(Wormwood) --- P3(Peppermint) --- P4(Thyme)",
+    "note": "Fennel and Thyme are the two ends of the chain with only one conflict each. Wormwood and Peppermint are in the middle with two conflicts each."
+  },
+
+  "qubo_preview": {
+    "description": "Preview of the QUBO Q matrix entries. Diagonal = -1 (reward for selecting a plot). Off-diagonal = +P for each conflict edge.",
+    "penalty_P": 3,
+    "diagonal_entries": {
+      "Q[0][0]": -1,  
+      "Q[1][1]": -1,
+      "Q[2][2]": -1,
+      "Q[3][3]": -1
+    },
+    "off_diagonal_entries": {
+      "Q[0][1]": 3,
+      "Q[0][2]": 3,
+      "Q[2][3]": 3
+    }
+  },
+
+  "classical_verification": {
+    "description": "Brute force check. Bitstring order: x0x1x2x3 = P1(Wormwood) P2(Fennel) P3(Peppermint) P4(Thyme)",
+    "total_combinations": 16,
+    "invalid_sets": [
+      {
+        "bitstring": "1100",
+        "reason": "INVALID — E1: Wormwood and Fennel conflict"
+      },
+      {
+        "bitstring": "1010",
+        "reason": "INVALID — E2: Wormwood and Peppermint conflict"
+      },
+      {
+        "bitstring": "0011",
+        "reason": "INVALID — E3: Peppermint and Thyme conflict"
+      },
+      {
+        "bitstring": "1110",
+        "reason": "INVALID — E1 + E2 violated"
+      },
+      {
+        "bitstring": "1011",
+        "reason": "INVALID — E2 + E3 violated"
+      },
+      {
+        "bitstring": "1111",
+        "reason": "INVALID — all edges violated"
+      }
+    ],
+    "optimal_solutions": {
+      "maximum_set_size": 2,
+      "all_optimal_bitstrings": [
+        {
+          "bitstring": "1001",
+          "selected_plots": ["P1_Wormwood", "P4_Thyme"],
+          "note": "Valid — no direct conflict between Wormwood and Thyme"
+        },
+        {
+          "bitstring": "0101",
+          "selected_plots": ["P2_Fennel", "P4_Thyme"],
+          "note": "Valid — no direct conflict between Fennel and Thyme"
+        },
+        {
+          "bitstring": "0110",
+          "selected_plots": ["P2_Fennel", "P3_Peppermint"],
+          "note": "Valid — no direct conflict between Fennel and Peppermint"
+        }
+      ],
+      "conclusion": "Three equally optimal solutions of size 2 exist. Your quantum circuit should return one of these three bitstrings as the ground state."
+    }
+  }
+}
